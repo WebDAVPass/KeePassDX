@@ -2,3 +2,6 @@ include ':app'
 include ':database'
 include ':crypto'
 include ':icon-pack', ':icon-pack:classic', ':icon-pack:material'
+include ':cloudsync'
+
+project(':cloudsync').projectDir = new File(settingsDir, './cloudsync')

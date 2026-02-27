@@ -161,6 +161,7 @@ dependencies {
     // Modules import
     implementation project(path: ':database')
     implementation project(path: ':icon-pack')
+    implementation project(path: ':cloudsync')
 
     // Tests
     androidTestImplementation "androidx.test:runner:$android_test_version"

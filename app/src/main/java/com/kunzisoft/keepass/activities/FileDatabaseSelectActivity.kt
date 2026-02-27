@@ -30,6 +30,7 @@ import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.viewModels
 import androidx.appcompat.widget.Toolbar
@@ -139,6 +140,12 @@ class FileDatabaseSelectActivity : DatabaseModeActivity(),
         }
         openDatabaseButtonView = findViewById(R.id.open_database_button)
         openDatabaseButtonView?.setOpenDocumentClickListener(mExternalFileHelper)
+        
+        // WebDAV button
+        val webdavButtonView = findViewById<View>(R.id.webdav_database_button)
+        webdavButtonView?.setOnClickListener {
+            com.kunzisoft.keepass.cloudsync.WebDAVFileSelectActivity.launch(this, REQUEST_CODE_WEBDAV)
+        }
 
         // History list
         val fileDatabaseHistoryRecyclerView = findViewById<RecyclerView>(R.id.file_list)
@@ -436,10 +443,26 @@ class FileDatabaseSelectActivity : DatabaseModeActivity(),
         return super.onOptionsItemSelected(item)
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CODE_WEBDAV && resultCode == RESULT_OK) {
+            data?.let {intent ->
+                val filePath = intent.getStringExtra(com.kunzisoft.keepass.cloudsync.WebDAVFileSelectActivity.EXTRA_FILE_PATH)
+                val fileName = intent.getStringExtra(com.kunzisoft.keepass.cloudsync.WebDAVFileSelectActivity.EXTRA_FILE_NAME)
+                if (!filePath.isNullOrEmpty() && !fileName.isNullOrEmpty()) {
+                    // 这里需要处理 WebDAV 文件的加载
+                    // 暂时显示 Toast 提示
+                    Toast.makeText(this, "Selected WebDAV file: $fileName", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     companion object {
 
         private const val TAG = "FileDbSelectActivity"
         private const val EXTRA_DATABASE_URI = "EXTRA_DATABASE_URI"
+        private const val REQUEST_CODE_WEBDAV = 1001
 
         /*
          * -------------------------
