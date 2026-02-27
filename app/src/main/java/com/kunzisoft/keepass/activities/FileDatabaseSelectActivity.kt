@@ -69,6 +69,7 @@ import com.kunzisoft.keepass.utils.getParcelableCompat
 import com.kunzisoft.keepass.view.asError
 import com.kunzisoft.keepass.view.showActionErrorIfNeeded
 import com.kunzisoft.keepass.viewmodels.DatabaseFilesViewModel
+import webdav.WebDAVFileSelectActivity
 import java.io.FileNotFoundException
 
 class FileDatabaseSelectActivity : DatabaseModeActivity(),
@@ -144,7 +145,7 @@ class FileDatabaseSelectActivity : DatabaseModeActivity(),
         // WebDAV button
         val webdavButtonView = findViewById<View>(R.id.webdav_database_button)
         webdavButtonView?.setOnClickListener {
-            com.kunzisoft.keepass.cloudsync.WebDAVFileSelectActivity.launch(this, REQUEST_CODE_WEBDAV)
+            WebDAVFileSelectActivity.launch(this, REQUEST_CODE_WEBDAV)
         }
 
         // History list
@@ -447,8 +448,8 @@ class FileDatabaseSelectActivity : DatabaseModeActivity(),
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_CODE_WEBDAV && resultCode == RESULT_OK) {
             data?.let {intent ->
-                val filePath = intent.getStringExtra(com.kunzisoft.keepass.cloudsync.WebDAVFileSelectActivity.EXTRA_FILE_PATH)
-                val fileName = intent.getStringExtra(com.kunzisoft.keepass.cloudsync.WebDAVFileSelectActivity.EXTRA_FILE_NAME)
+                val filePath = intent.getStringExtra(WebDAVFileSelectActivity.EXTRA_FILE_PATH)
+                val fileName = intent.getStringExtra(WebDAVFileSelectActivity.EXTRA_FILE_NAME)
                 if (!filePath.isNullOrEmpty() && !fileName.isNullOrEmpty()) {
                     // 这里需要处理 WebDAV 文件的加载
                     // 暂时显示 Toast 提示
