@@ -19,10 +19,12 @@ class WebDAVStorage(private val context: Context) : CloudStorage {
 
     override suspend fun initialize(context: Context) {
         // 这里可以从 SharedPreferences 加载 WebDAV 配置
-        // 暂时使用默认值，后续需要添加配置界面
-        baseUrl = "http://example.com/webdav"
-        username = "user"
-        password = "pass"
+        // 如果还没有设置配置，使用默认值
+        if (baseUrl.isEmpty()) {
+            baseUrl = "http://example.com/webdav"
+            username = "user"
+            password = "pass"
+        }
         
         sardine = OkHttpSardine()
         sardine.setCredentials(username, password)
@@ -100,7 +102,13 @@ class WebDAVStorage(private val context: Context) : CloudStorage {
      */
     private fun buildUrl(uri: Uri): String {
         val path = uri.path ?: ""
-        return baseUrl + path
+        return if (baseUrl.endsWith("/") && path.startsWith("/")) {
+            baseUrl + path.substring(1)
+        } else if (!baseUrl.endsWith("/") && !path.startsWith("/")) {
+            baseUrl + "/" + path
+        } else {
+            baseUrl + path
+        }
     }
 
     /**

@@ -46,7 +46,12 @@ class WebDAVFileSelectActivity : AppCompatActivity() {
 
         fileListAdapter = WebDAVFileListAdapter(this) {
             if (it.isDirectory) {
-                currentPath = it.path
+                // 只使用目录名称作为相对路径，避免路径重复
+                currentPath = if (currentPath == "/") {
+                    "/${it.name}"
+                } else {
+                    "$currentPath/${it.name}"
+                }
                 loadFileList()
             } else {
                 // 选择文件
@@ -89,6 +94,7 @@ class WebDAVFileSelectActivity : AppCompatActivity() {
                     loadFileList()
                 }
             } catch (e: Exception) {
+                Log.e("webdav", "连接失败: ${e.message}", e)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@WebDAVFileSelectActivity, "连接失败: ${e.message}", Toast.LENGTH_SHORT).show()
                     progressBar.visibility = View.GONE
@@ -111,6 +117,7 @@ class WebDAVFileSelectActivity : AppCompatActivity() {
                     connectButton.isEnabled = true
                 }
             } catch (e: Exception) {
+                Log.e("webdav", "加载文件列表失败: ${e.message}", e)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@WebDAVFileSelectActivity, "加载文件列表失败: ${e.message}", Toast.LENGTH_SHORT).show()
                     progressBar.visibility = View.GONE

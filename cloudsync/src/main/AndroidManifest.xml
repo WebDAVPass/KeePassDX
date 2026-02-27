@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cloudsync">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application>
+        <activity
+            android:name="webdav.WebDAVFileSelectActivity"
+            android:exported="false"
+            android:label="WebDAV 文件选择">
+        </activity>
+    </application>
+
+</manifest>
