@@ -43,6 +43,17 @@ class WebDAVFileSelectActivity : AppCompatActivity() {
         connectButton = findViewById(R.id.webdav_connect)
         fileListRecyclerView = findViewById(R.id.webdav_file_list)
         progressBar = findViewById(R.id.webdav_progress)
+        
+        // 从 SharedPreferences 加载配置
+        val configManager = WebDAVConfigManager(this)
+        val config = configManager.loadConfig()
+        if (config.url.isNotEmpty()) {
+            urlEditText.setText(config.url)
+            usernameEditText.setText(config.username)
+            passwordEditText.setText(config.password)
+            // 如果已有配置，自动连接
+            connectToWebDAV(config.url, config.username, config.password)
+        }
 
         fileListAdapter = WebDAVFileListAdapter(this) {
             if (it.isDirectory) {
@@ -89,6 +100,8 @@ class WebDAVFileSelectActivity : AppCompatActivity() {
                 webDAVStorage = WebDAVStorage(this@WebDAVFileSelectActivity)
                 webDAVStorage?.setConfig(url, username, password)
                 webDAVStorage?.initialize(this@WebDAVFileSelectActivity)
+                // 保存配置到 SharedPreferences
+                webDAVStorage?.saveConfig()
 
                 withContext(Dispatchers.Main) {
                     loadFileList()
@@ -109,7 +122,12 @@ class WebDAVFileSelectActivity : AppCompatActivity() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                Log.e("webdav", "开始加载文件列表，currentPath: $currentPath")
                 val files = webDAVStorage?.listFiles(android.net.Uri.parse(currentPath)) ?: emptyList()
+                Log.e("webdav", "加载文件列表成功，文件数量: ${files.size}")
+                for (file in files) {
+                    Log.e("webdav", "文件: ${file.name}, 路径: ${file.path}, 是目录: ${file.isDirectory}")
+                }
 
                 withContext(Dispatchers.Main) {
                     fileListAdapter.setFiles(files)

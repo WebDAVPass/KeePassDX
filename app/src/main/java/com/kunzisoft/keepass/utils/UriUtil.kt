@@ -50,6 +50,10 @@ object UriUtil {
                 this.withContentScheme() -> {
                     DocumentFile.fromSingleUri(context, this)
                 }
+                this.scheme == "webdav" -> {
+                    // 对于webdav:// URI，返回null，让FileDatabaseInfo特殊处理
+                    null
+                }
                 else -> {
                     Log.e("FileData", "Content scheme not known")
                     null
@@ -127,13 +131,19 @@ object UriUtil {
 
     fun ContentResolver.takeUriPermission(uri: Uri?, readOnly: Boolean = false) {
         uri?.let {
-            persistUriPermission(this, it, false, readOnly)
+            // 跳过webdav:// URI的权限获取，因为Android不支持为自定义协议获取持久化权限
+            if (it.scheme != "webdav") {
+                persistUriPermission(this, it, false, readOnly)
+            }
         }
     }
 
     fun ContentResolver.releaseUriPermission(uri: Uri?) {
         uri?.let {
-            persistUriPermission(this, it, release = true, readOnly = false)
+            // 跳过webdav:// URI的权限释放
+            if (it.scheme != "webdav") {
+                persistUriPermission(this, it, release = true, readOnly = false)
+            }
         }
     }
 

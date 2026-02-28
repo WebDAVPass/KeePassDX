@@ -31,6 +31,10 @@ import com.kunzisoft.keepass.tasks.ActionRunnable
 import com.kunzisoft.keepass.tasks.ProgressTaskUpdater
 import com.kunzisoft.keepass.utils.getBinaryDir
 import com.kunzisoft.keepass.utils.getUriInputStream
+import core.SyncManager
+import core.CloudStorage
+import kotlinx.coroutines.runBlocking
+import webdav.WebDAVStorage
 
 class LoadDatabaseRunnable(
     private val context: Context,
@@ -58,9 +62,29 @@ class LoadDatabaseRunnable(
             val contentResolver = context.contentResolver
             // Save database URI
             mDatabase.fileUri = mDatabaseUri
-            mDatabase.loadData(
+            
+            val inputStream = if (mDatabaseUri.scheme == "webdav") {
+                // 处理 WebDAV URI
+                runBlocking {
+                    val webDavStorage = WebDAVStorage(context)
+                    webDavStorage.initialize(context)
+                    val syncManager = SyncManager(context)
+                    
+                    // 下载 WebDAV 数据库到本地缓存
+                    val cacheFile = syncManager.downloadWebDAVDatabase(webDavStorage, mDatabaseUri)
+                    if (cacheFile != null) {
+                        cacheFile.inputStream()
+                    } else {
+                        throw UnknownDatabaseLocationException()
+                    }
+                }
+            } else {
                 contentResolver.getUriInputStream(mDatabaseUri)
-                    ?: throw UnknownDatabaseLocationException(),
+                    ?: throw UnknownDatabaseLocationException()
+            }
+            
+            mDatabase.loadData(
+                inputStream,
                 mMainCredential.toMasterCredential(contentResolver),
                 mChallengeResponseRetriever,
                 mReadonly,

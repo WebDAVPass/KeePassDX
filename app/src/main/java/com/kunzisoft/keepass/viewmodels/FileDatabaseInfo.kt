@@ -53,19 +53,32 @@ class FileDatabaseInfo : Serializable {
         // Check permission
         context.contentResolver.takeUriPermission(fileUri)
         documentFile = fileUri?.getDocumentFile(context)
+        // 对于webdav:// URI，特殊处理
+        if (fileUri?.scheme == "webdav") {
+            exists = true
+        }
     }
 
     var exists: Boolean = false
         get() {
+            if (fileUri?.scheme == "webdav") {
+                return true
+            }
             return documentFile?.exists() ?: field
         }
         private set
 
     fun getLastModification(): Long? {
+        if (fileUri?.scheme == "webdav") {
+            return System.currentTimeMillis()
+        }
         return documentFile?.lastModified()
     }
 
     fun getLastModificationString(): String? {
+        if (fileUri?.scheme == "webdav") {
+            return DateFormat.getDateTimeInstance().format(Date())
+        }
         return documentFile?.lastModified()?.let {
             if (it != 0L) {
                 DateFormat.getDateTimeInstance()
@@ -77,16 +90,25 @@ class FileDatabaseInfo : Serializable {
     }
 
     fun getSize(): Long? {
+        if (fileUri?.scheme == "webdav") {
+            return 0
+        }
         return documentFile?.length()
     }
 
     fun getSizeString(): String? {
+        if (fileUri?.scheme == "webdav") {
+            return Formatter.formatFileSize(context, 0)
+        }
         return documentFile?.let {
             Formatter.formatFileSize(context, it.length())
         }
     }
 
     fun retrieveDatabaseAlias(alias: String): String? {
+        if (fileUri?.scheme == "webdav") {
+            return fileUri?.path?.split("/")?.lastOrNull() ?: alias
+        }
         return when {
             alias.isNotEmpty() -> alias
             else -> if (exists) documentFile?.name else fileUri?.path

@@ -451,9 +451,10 @@ class FileDatabaseSelectActivity : DatabaseModeActivity(),
                 val filePath = intent.getStringExtra(WebDAVFileSelectActivity.EXTRA_FILE_PATH)
                 val fileName = intent.getStringExtra(WebDAVFileSelectActivity.EXTRA_FILE_NAME)
                 if (!filePath.isNullOrEmpty() && !fileName.isNullOrEmpty()) {
-                    // 这里需要处理 WebDAV 文件的加载
-                    // 暂时显示 Toast 提示
-                    Toast.makeText(this, "Selected WebDAV file: $fileName", Toast.LENGTH_SHORT).show()
+                    // 创建一个特殊的 URI 来表示 WebDAV 文件
+                    val webDavUri = Uri.parse("webdav://" + filePath)
+                    // 启动主凭证活动来加载数据库
+                    launchMainCredentialActivityWithPath(webDavUri)
                 }
             }
         }

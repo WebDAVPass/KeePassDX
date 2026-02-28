@@ -71,6 +71,44 @@ class SyncManager(private val context: Context) {
     }
 
     /**
+     * 处理 WebDAV URI 的同步
+     */
+    suspend fun syncWebDAVFile(storage: CloudStorage, webDavUri: Uri, localUri: Uri): SyncResult {
+        try {
+            // 检查同步状态
+            val syncStatus = checkSyncStatus(storage, localUri, webDavUri)
+            
+            when (syncStatus) {
+                is SyncStatus.LocalNewer -> {
+                    // 本地文件较新，同步到云端
+                    return syncToCloud(storage, localUri, webDavUri)
+                }
+                is SyncStatus.CloudNewer -> {
+                    // 云端文件较新，同步到本地
+                    return syncFromCloud(storage, webDavUri, localUri)
+                }
+                is SyncStatus.Synced -> {
+                    // 文件已经同步，不需要操作
+                    return SyncResult.Success
+                }
+                is SyncStatus.LocalMissing -> {
+                    // 本地文件缺失，从云端同步
+                    return syncFromCloud(storage, webDavUri, localUri)
+                }
+                is SyncStatus.CloudMissing -> {
+                    // 云端文件缺失，同步到云端
+                    return syncToCloud(storage, localUri, webDavUri)
+                }
+                is SyncStatus.Error -> {
+                    return SyncResult.Failure(syncStatus.error)
+                }
+            }
+        } catch (e: Exception) {
+            return SyncResult.Failure(e)
+        }
+    }
+
+    /**
      * 检查同步状态
      */
     suspend fun checkSyncStatus(storage: CloudStorage, localUri: Uri, cloudUri: Uri): SyncStatus {
@@ -115,6 +153,57 @@ class SyncManager(private val context: Context) {
     }
 
     /**
+     * 下载 WebDAV 数据库到本地缓存
+     */
+    suspend fun downloadWebDAVDatabase(storage: CloudStorage, webDavUri: Uri): File? {
+        try {
+            val cacheFile = getCacheFile(webDavUri)
+            
+            // 读取云端文件
+            val cloudInputStream = storage.openFileForRead(webDavUri)
+            
+            // 写入缓存
+            val outputStream = FileOutputStream(cacheFile)
+            cloudInputStream.use { input ->
+                outputStream.use { output ->
+                    input.copyTo(output)
+                }
+            }
+            
+            return cacheFile
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    /**
+     * 上传本地缓存到 WebDAV
+     */
+    suspend fun uploadWebDAVDatabase(storage: CloudStorage, webDavUri: Uri): SyncResult {
+        try {
+            val cacheFile = getCacheFile(webDavUri)
+            if (!cacheFile.exists()) {
+                return SyncResult.Failure(IOException("缓存文件不存在"))
+            }
+            
+            // 读取缓存文件
+            val inputStream = FileInputStream(cacheFile)
+            
+            // 写入云端
+            val cloudOutputStream = storage.openFileForWrite(webDavUri)
+            inputStream.use { input ->
+                cloudOutputStream.use { output ->
+                    input.copyTo(output)
+                }
+            }
+            
+            return SyncResult.Success
+        } catch (e: Exception) {
+            return SyncResult.Failure(e)
+        }
+    }
+
+    /**
      * 从缓存读取文件
      */
     fun getFromCache(cloudUri: Uri): File? {
@@ -135,6 +224,17 @@ class SyncManager(private val context: Context) {
      */
     private fun getLocalFileInfo(uri: Uri): LocalFileInfo? {
         try {
+            // 检查是否是 WebDAV URI
+            if (uri.scheme == "webdav") {
+                // 对于 WebDAV URI，从缓存中获取信息
+                val cacheFile = getCacheFile(uri)
+                if (!cacheFile.exists()) return null
+                return LocalFileInfo(
+                    size = cacheFile.length(),
+                    lastModified = cacheFile.lastModified()
+                )
+            }
+            
             val file = File(uri.path ?: return null)
             if (!file.exists()) return null
             return LocalFileInfo(

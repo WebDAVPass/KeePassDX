@@ -27,7 +27,12 @@ import com.kunzisoft.keepass.database.exception.DatabaseException
 import com.kunzisoft.keepass.hardware.HardwareKey
 import com.kunzisoft.keepass.tasks.ActionRunnable
 import com.kunzisoft.keepass.utils.getUriOutputStream
+import core.SyncManager
+import core.CloudStorage
+import kotlinx.coroutines.runBlocking
 import java.io.File
+import java.io.FileOutputStream
+import webdav.WebDAVStorage
 
 open class SaveDatabaseRunnable(
     protected var context: Context,
@@ -48,16 +53,39 @@ open class SaveDatabaseRunnable(
         if ((databaseCopyUri != null || saveDatabase) && result.isSuccess) {
             try {
                 val contentResolver = context.contentResolver
+                val targetUri = databaseCopyUri ?: database.fileUri
+                
                 // Build temp database file to avoid file corruption if error
+                val tempCacheFile = File(context.cacheDir, targetUri.hashCode().toString())
+                
                 database.saveData(
-                    cacheFile = File(context.cacheDir, databaseCopyUri.hashCode().toString()),
+                    cacheFile = tempCacheFile,
                     databaseOutputStream = {
-                        contentResolver
-                            .getUriOutputStream(databaseCopyUri ?: database.fileUri)
+                        if (targetUri?.scheme == "webdav") {
+                            // 对于 WebDAV URI，先保存到本地缓存文件
+                            FileOutputStream(tempCacheFile)
+                        } else {
+                            contentResolver.getUriOutputStream(targetUri)
+                        }
                     },
                     isNewLocation = databaseCopyUri == null,
                     mainCredential?.toMasterCredential(contentResolver),
                     challengeResponseRetriever)
+                
+                // 如果是 WebDAV URI，上传到云端
+                if (targetUri?.scheme == "webdav" && result.isSuccess) {
+                    runBlocking {
+                        val webDavStorage = WebDAVStorage(context)
+                        webDavStorage.initialize(context)
+                        val syncManager = SyncManager(context)
+                        
+                        // 上传本地缓存到 WebDAV
+                        val syncResult = syncManager.uploadWebDAVDatabase(webDavStorage, targetUri)
+                        if (syncResult is SyncManager.SyncResult.Failure) {
+                            setError(syncResult.error)
+                        }
+                    }
+                }
             } catch (e: DatabaseException) {
                 setError(e)
             }
